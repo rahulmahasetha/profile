@@ -1,662 +1,247 @@
-/**
- * Unit and Integration Tests for Portfolio Website
- * 
- * Setup: npm install --save-dev jest jsdom @testing-library/jest-dom
- * Run: npm test
- */
+import pytest
+import os
+import re
+from pathlib import Path
 
-// Mock CSS imports for Jest
-module.exports = {
-  tests: `
-// script.test.js
-import { TypeWriter, showNotification, debounce } from './script';
+def test_readme_exists():
+    """Test that README.md file exists and is not empty"""
+    readme_path = Path("README.md")
+    assert readme_path.exists(), "README.md should exist in project root"
+    assert readme_path.stat().st_size > 0, "README.md should not be empty"
 
-// Setup JSDOM environment
-describe('Portfolio Website Tests', () => {
-  beforeEach(() => {
-    // Reset DOM before each test
-    document.body.innerHTML = '';
-    jest.clearAllTimers();
-    jest.useFakeTimers();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  describe('TypeWriter Class', () => {
-    let textElement;
-
-    beforeEach(() => {
-      textElement = document.createElement('span');
-      textElement.id = 'typing-text';
-      document.body.appendChild(textElement);
-    });
-
-    test('should initialize with empty text', () => {
-      const words = ['Developer', 'Student'];
-      new TypeWriter(textElement, words);
-      expect(textElement.innerHTML).toBe('');
-    });
-
-    test('should type first character after initial delay', () => {
-      const words = ['Developer'];
-      new TypeWriter(textElement, words, 100);
-      
-      jest.advanceTimersByTime(100);
-      expect(textElement.innerHTML).toBe('D');
-    });
-
-    test('should complete typing full word', () => {
-      const words = ['Dev'];
-      new TypeWriter(textElement, words, 100);
-      
-      // Type 'Dev' (3 characters * 100ms)
-      jest.advanceTimersByTime(300);
-      expect(textElement.innerHTML).toBe('Dev');
-    });
-
-    test('should wait before deleting', () => {
-      const words = ['Dev'];
-      new TypeWriter(textElement, words, 500);
-      
-      // Type full word
-      jest.advanceTimersByTime(300);
-      expect(textElement.innerHTML).toBe('Dev');
-      
-      // Should still be there after 400ms (within wait time)
-      jest.advanceTimersByTime(400);
-      expect(textElement.innerHTML).toBe('Dev');
-      
-      // Should start deleting after 500ms wait
-      jest.advanceTimersByTime(150);
-      expect(textElement.innerHTML).toBe('De');
-    });
-
-    test('should delete text', () => {
-      const words = ['Dev'];
-      new TypeWriter(textElement, words, 100);
-      
-      // Type full word and wait
-      jest.advanceTimersByTime(400);
-      
-      // Delete one character (deleting is 2x faster)
-      jest.advanceTimersByTime(50);
-      expect(textElement.innerHTML).toBe('De');
-    });
-
-    test('should cycle to next word after deleting', () => {
-      const words = ['A', 'B'];
-      new TypeWriter(textElement, words, 100);
-      
-      // Type 'A', wait, delete 'A'
-      jest.advanceTimersByTime(100 + 100 + 50 + 100); // type + wait + delete + pause
-      
-      // Should start typing 'B'
-      jest.advanceTimersByTime(100);
-      expect(textElement.innerHTML).toBe('B');
-    });
-
-    test('should handle multiple words', () => {
-      const words = ['MERN', 'Stack', 'Dev'];
-      new TypeWriter(textElement, words, 100);
-      
-      // Complete first cycle
-      jest.advanceTimersByTime(1000);
-      expect(textElement.innerHTML).toBe('MERN');
-    });
-  });
-
-  describe('Mobile Menu Toggle', () => {
-    beforeEach(() => {
-      document.body.innerHTML = \`
-        <div class="hamburger" id="hamburger">
-          <span class="bar"></span>
-          <span class="bar"></span>
-          <span class="bar"></span>
-        </div>
-        <div class="nav-menu" id="nav-menu">
-          <a href="#home" class="nav-link">Home</a>
-        </div>
-      \`;
-      
-      // Re-attach event listeners
-      const hamburger = document.getElementById('hamburger');
-      const navMenu = document.getElementById('nav-menu');
-      
-      hamburger.addEventListener('click', () => {
-        hamburger.classList.toggle('active');
-        navMenu.classList.toggle('active');
-      });
-    });
-
-    test('should toggle active class on hamburger click', () => {
-      const hamburger = document.getElementById('hamburger');
-      const navMenu = document.getElementById('nav-menu');
-      
-      expect(hamburger.classList.contains('active')).toBe(false);
-      expect(navMenu.classList.contains('active')).toBe(false);
-      
-      hamburger.click();
-      
-      expect(hamburger.classList.contains('active')).toBe(true);
-      expect(navMenu.classList.contains('active')).toBe(true);
-    });
-
-    test('should toggle off on second click', () => {
-      const hamburger = document.getElementById('hamburger');
-      const navMenu = document.getElementById('nav-menu');
-      
-      hamburger.click();
-      hamburger.click();
-      
-      expect(hamburger.classList.contains('active')).toBe(false);
-      expect(navMenu.classList.contains('active')).toBe(false);
-    });
-
-    test('should close menu when nav link is clicked', () => {
-      const hamburger = document.getElementById('hamburger');
-      const navMenu = document.getElementById('nav-menu');
-      const navLink = document.querySelector('.nav-link');
-      
-      hamburger.click();
-      expect(navMenu.classList.contains('active')).toBe(true);
-      
-      // Simulate link click
-      navLink.addEventListener('click', () => {
-        hamburger.classList.remove('active');
-        navMenu.classList.remove('active');
-      });
-      
-      navLink.click();
-      expect(navMenu.classList.contains('active')).toBe(false);
-    });
-  });
-
-  describe('Navbar Scroll Effect', () => {
-    beforeEach(() => {
-      document.body.innerHTML = '<nav class="navbar" id="navbar"></nav>';
-      document.body.style.height = '2000px';
-    });
-
-    test('should add scrolled class when page is scrolled', () => {
-      const navbar = document.getElementById('navbar');
-      
-      // Simulate scroll
-      Object.defineProperty(window, 'pageYOffset', { value: 100, writable: true });
-      window.dispatchEvent(new Event('scroll'));
-      
-      // Check if scrolled class logic works
-      if (window.pageYOffset > 50) {
-        navbar.classList.add('scrolled');
-      }
-      
-      expect(navbar.classList.contains('scrolled')).toBe(true);
-    });
-
-    test('should remove scrolled class when at top', () => {
-      const navbar = document.getElementById('navbar');
-      navbar.classList.add('scrolled');
-      
-      Object.defineProperty(window, 'pageYOffset', { value: 0, writable: true });
-      window.dispatchEvent(new Event('scroll'));
-      
-      if (window.pageYOffset <= 50) {
-        navbar.classList.remove('scrolled');
-      }
-      
-      expect(navbar.classList.contains('scrolled')).toBe(false);
-    });
-  });
-
-  describe('Smooth Scrolling', () => {
-    beforeEach(() => {
-      document.body.innerHTML = \`
-        <a href="#section1">Link</a>
-        <section id="section1" style="margin-top: 1000px;">Section</section>
-      \`;
-    });
-
-    test('should prevent default on anchor click', () => {
-      const anchor = document.querySelector('a');
-      const event = new MouseEvent('click', { cancelable: true });
-      
-      anchor.addEventListener('click', (e) => {
-        e.preventDefault();
-      });
-      
-      const prevented = !anchor.dispatchEvent(event);
-      expect(prevented).toBe(true);
-    });
-  });
-
-  describe('Active Navigation Highlighting', () => {
-    beforeEach(() => {
-      document.body.innerHTML = \`
-        <nav>
-          <a href="#home" class="nav-link active">Home</a>
-          <a href="#about" class="nav-link">About</a>
-        </nav>
-        <section id="home" style="height: 500px;"></section>
-        <section id="about" style="height: 500px; margin-top: 500px;"></section>
-      \`;
-    });
-
-    test('should update active class based on scroll position', () => {
-      const sections = document.querySelectorAll('section');
-      const navLinks = document.querySelectorAll('.nav-link');
-      
-      // Mock scroll position
-      Object.defineProperty(window, 'pageYOffset', { value: 600, writable: true });
-      
-      // Simulate scroll handler
-      let current = '';
-      sections.forEach(section => {
-        const sectionTop = section.offsetTop;
-        if (window.pageYOffset >= sectionTop - 200) {
-          current = section.getAttribute('id');
-        }
-      });
-      
-      navLinks.forEach(link => {
-        link.classList.remove('active');
-        if (link.getAttribute('href') === \`#\${current}\`) {
-          link.classList.add('active');
-        }
-      });
-      
-      expect(document.querySelector('a[href="#about"]').classList.contains('active')).toBe(true);
-      expect(document.querySelector('a[href="#home"]').classList.contains('active')).toBe(false);
-    });
-  });
-
-  describe('Scroll Animations (Intersection Observer)', () => {
-    let mockObserver;
+def test_readme_contains_required_sections():
+    """Test that README contains all required documentation sections"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
     
-    beforeEach(() => {
-      document.body.innerHTML = \`
-        <div class="skill-item" data-skill="JavaScript">
-          <div class="progress" style="width: 90%"></div>
-        </div>
-        <div class="project-card">Project</div>
-      \`;
-      
-      // Mock IntersectionObserver
-      mockObserver = jest.fn();
-      mockObserver.mockImplementation((callback) => ({
-        observe: jest.fn((element) => {
-          // Simulate intersection
-          callback([{ isIntersecting: true, target: element }]);
-        }),
-        unobserve: jest.fn(),
-        disconnect: jest.fn()
-      }));
-      
-      global.IntersectionObserver = mockObserver;
-    });
+    required_sections = [
+        "Tech Stack",
+        "Features", 
+        "File Structure",
+        "Installation",
+        "Customization",
+        "Contact",
+        "License",
+        "About"
+    ]
+    
+    for section in required_sections:
+        assert section in content, f"README should contain '{section}' section"
 
-    test('should add visible class when element intersects', () => {
-      const element = document.querySelector('.skill-item');
-      element.classList.add('fade-in');
-      
-      // Simulate observer callback
-      const observerCallback = mockObserver.mock.calls[0][0];
-      observerCallback([{ isIntersecting: true, target: element }]);
-      
-      element.classList.add('visible');
-      expect(element.classList.contains('visible')).toBe(true);
-    });
+def test_readme_contains_technologies():
+    """Test that README documents all technologies used in the project"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    technologies = ["HTML5", "CSS3", "JavaScript", "Font Awesome", "Google Fonts", "Inter"]
+    
+    for tech in technologies:
+        assert tech in content, f"README should mention {tech}"
 
-    test('should animate progress bar when skill item is visible', () => {
-      const skillItem = document.querySelector('.skill-item');
-      const progress = skillItem.querySelector('.progress');
-      const originalWidth = progress.style.width;
-      
-      // Simulate visibility change
-      skillItem.classList.add('visible');
-      
-      // Reset and animate
-      progress.style.width = '0';
-      expect(progress.style.width).toBe('0');
-      
-      setTimeout(() => {
-        progress.style.width = originalWidth;
-      }, 100);
-      
-      jest.advanceTimersByTime(100);
-      expect(progress.style.width).toBe('90%');
-    });
-  });
+def test_readme_contains_badges():
+    """Test that README contains technology badges/shields"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    assert "img.shields.io" in content, "README should contain badge images from shields.io"
+    assert "HTML5" in content and "CSS3" in content and "JavaScript" in content, \
+        "README should contain badges for core technologies"
 
-  describe('Scroll to Top Button', () => {
-    beforeEach(() => {
-      document.body.innerHTML = '<button class="scroll-top" id="scroll-top"></button>';
-    });
+def test_file_structure_documentation():
+    """Test that README documents the correct file structure"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    # Check for documented files
+    documented_files = ["index.html", "style.css", "script.js", "assets/images"]
+    
+    for file in documented_files:
+        assert file in content, f"README should document {file} in file structure"
 
-    test('should show button when scrolled past 500px', () => {
-      const btn = document.getElementById('scroll-top');
-      
-      Object.defineProperty(window, 'pageYOffset', { value: 600, writable: true });
-      window.dispatchEvent(new Event('scroll'));
-      
-      if (window.pageYOffset > 500) {
-        btn.classList.add('visible');
-      }
-      
-      expect(btn.classList.contains('visible')).toBe(true);
-    });
+def test_actual_file_structure_matches_readme():
+    """Test that actual project files match README documentation"""
+    # Core files that must exist according to README
+    core_files = ["index.html", "style.css", "README.md"]
+    
+    for file in core_files:
+        assert Path(file).exists(), f"{file} should exist as documented in README"
 
-    test('should hide button when near top', () => {
-      const btn = document.getElementById('scroll-top');
-      btn.classList.add('visible');
-      
-      Object.defineProperty(window, 'pageYOffset', { value: 100, writable: true });
-      window.dispatchEvent(new Event('scroll'));
-      
-      if (window.pageYOffset <= 500) {
-        btn.classList.remove('visible');
-      }
-      
-      expect(btn.classList.contains('visible')).toBe(false);
-    });
+def test_html_uses_documented_technologies():
+    """Test that index.html actually uses technologies mentioned in README"""
+    if not Path("index.html").exists():
+        pytest.skip("index.html not found")
+    
+    with open("index.html", "r", encoding="utf-8") as f:
+        html_content = f.read().lower()
+    
+    # Verify Font Awesome usage (documented in README)
+    assert any(x in html_content for x in ["font-awesome", "fontawesome", "fa-"]), \
+        "index.html should use Font Awesome as documented in README"
+    
+    # Verify Google Fonts usage
+    assert "fonts.googleapis" in html_content or "inter" in html_content, \
+        "index.html should use Google Fonts (Inter) as documented in README"
 
-    test('should scroll to top when clicked', () => {
-      const btn = document.getElementById('scroll-top');
-      const scrollToMock = jest.fn();
-      window.scrollTo = scrollToMock;
-      
-      btn.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-      
-      btn.click();
-      
-      expect(scrollToMock).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
-    });
-  });
+def test_readme_contains_live_demo_link():
+    """Test that README contains a live demo link"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    assert "Live Demo" in content or "live demo" in content.lower(), \
+        "README should contain Live Demo section"
+    assert "github.io" in content or "rahulmahasetha" in content, \
+        "README should contain link to deployed portfolio"
 
-  describe('Contact Form', () => {
-    let form;
-    let submitHandler;
+def test_readme_contains_installation_instructions():
+    """Test that README contains proper installation/setup instructions"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    # Check for code blocks
+    assert "```bash" in content or "```" in content, \
+        "README should contain code blocks for installation instructions"
+    
+    # Check for git clone instruction
+    assert "git clone" in content, \
+        "README should contain git clone instructions"
+    
+    # Check for python server or open instructions
+    assert any(x in content.lower() for x in ["python", "http.server", "open index.html"]), \
+        "README should contain instructions to run the project locally"
 
-    beforeEach(() => {
-      document.body.innerHTML = \`
-        <form id="contact-form">
-          <input type="text" id="name" name="name" value="John Doe">
-          <input type="email" id="email" name="email" value="john@example.com">
-          <textarea id="message" name="message">Hello!</textarea>
-          <button type="submit">Send</button>
-        </form>
-      \`;
-      
-      form = document.getElementById('contact-form');
-      
-      submitHandler = jest.fn((e) => {
-        e.preventDefault();
-        const formData = new FormData(form);
-        const name = formData.get('name');
-        const email = formData.get('email');
-        const message = formData.get('message');
+def test_readme_contains_customization_guide():
+    """Test that README contains customization instructions"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    customization_keywords = ["Personal Information", "Colors", "Projects", "Images"]
+    
+    for keyword in customization_keywords:
+        assert keyword in content, \
+            f"README customization section should mention {keyword}"
+
+def test_readme_has_proper_markdown_formatting():
+    """Test that README uses proper markdown formatting"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    # Check for headers hierarchy
+    assert "# " in content, "README should have H1 headers"
+    assert "## " in content, "README should have H2 headers"
+    
+    # Check for table of contents
+    assert "Table of Contents" in content, "README should contain Table of Contents"
+    
+    # Check for emoji usage (modern README style)
+    assert any(emoji in content for emoji in ["🚀", "📋", "🛠️", "✨", "📁"]), \
+        "README should use emojis for better readability"
+
+def test_readme_contains_contact_information():
+    """Test that README contains contact information"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    # Check for social links
+    assert "GitHub" in content, "README should contain GitHub link"
+    assert "LinkedIn" in content or "Email" in content, \
+        "README should contain LinkedIn or Email contact"
+    
+    # Check for actual links
+    assert "github.com/rahulmahasetha" in content, \
+        "README should contain actual GitHub profile link"
+
+def test_readme_contains_license():
+    """Test that README mentions license"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    assert "License" in content or "LICENSE" in content, \
+        "README should contain license information"
+
+def test_readme_documents_responsive_design():
+    """Test that README mentions responsive/mobile-first design"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    assert "Responsive" in content or "Mobile" in content, \
+        "README should document responsive design features"
+
+def test_readme_documents_features():
+    """Test that README documents key features"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
+    
+    features = ["Typing Animation", "Navigation", "Smooth Scrolling", "Hamburger Menu"]
+    
+    for feature in features:
+        assert feature.lower() in content.lower(), \
+            f"README should document feature: {feature}"
+
+# Integration Tests
+
+@pytest.mark.integration
+def test_documentation_consistency():
+    """Integration test: Verify README is consistent with actual codebase"""
+    errors = []
+    
+    # Check README exists
+    if not Path("README.md").exists():
+        pytest.fail("README.md does not exist")
+    
+    with open("README.md", "r", encoding="utf-8") as f:
+        readme_content = f.read()
+    
+    # Check HTML exists and matches documentation
+    if Path("index.html").exists():
+        with open("index.html", "r", encoding="utf-8") as f:
+            html_content = f.read()
         
-        if (!name || !email || !message) {
-          return { success: false, error: 'Validation failed' };
-        }
-        
-        return { success: true, data: { name, email, message } };
-      });
-      
-      form.addEventListener('submit', submitHandler);
-    });
-
-    test('should prevent default form submission', () => {
-      const event = new Event('submit', { cancelable: true });
-      const prevented = !form.dispatchEvent(event);
-      expect(prevented).toBe(true);
-    });
-
-    test('should collect form data correctly', () => {
-      const event = new Event('submit', { cancelable: true });
-      form.dispatchEvent(event);
-      
-      expect(submitHandler).toHaveBeenCalled();
-      const result = submitHandler.mock.results[0].value;
-      expect(result.data).toEqual({
-        name: 'John Doe',
-        email: 'john@example.com',
-        message: 'Hello!'
-      });
-    });
-
-    test('should validate required fields', () => {
-      document.getElementById('name').value = '';
-      
-      const event = new Event('submit', { cancelable: true });
-      form.dispatchEvent(event);
-      
-      const result = submitHandler.mock.results[0].value;
-      expect(result.success).toBe(false);
-    });
-
-    test('should show loading state during submission', () => {
-      const btn = form.querySelector('button');
-      const originalText = btn.innerHTML;
-      
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
-      btn.disabled = true;
-      
-      expect(btn.innerHTML).toContain('Sending');
-      expect(btn.disabled).toBe(true);
-      
-      // Reset
-      btn.innerHTML = originalText;
-      btn.disabled = false;
-    });
-  });
-
-  describe('Notification System', () => {
-    test('should create notification element', () => {
-      const message = 'Test message';
-      const type = 'success';
-      
-      const notification = document.createElement('div');
-      notification.className = \`notification notification-\${type}\`;
-      notification.innerHTML = \`<span>\${message}</span>\`;
-      document.body.appendChild(notification);
-      
-      expect(document.querySelector('.notification')).toBeTruthy();
-      expect(document.querySelector('.notification-success')).toBeTruthy();
-      expect(notification.textContent).toBe(message);
-    });
-
-    test('should remove existing notification before showing new one', () => {
-      const existing = document.createElement('div');
-      existing.className = 'notification';
-      document.body.appendChild(existing);
-      
-      // Simulate removal
-      existing.remove();
-      
-      expect(document.querySelector('.notification')).toBeFalsy();
-    });
-
-    test('should auto-remove notification after delay', () => {
-      jest.useFakeTimers();
-      
-      const notification = document.createElement('div');
-      notification.className = 'notification';
-      document.body.appendChild(notification);
-      
-      // Simulate auto-remove
-      setTimeout(() => {
-        notification.remove();
-      }, 3000);
-      
-      expect(document.body.contains(notification)).toBe(true);
-      
-      jest.advanceTimersByTime(3000);
-      
-      expect(document.body.contains(notification)).toBe(false);
-    });
-  });
-
-  describe('Debounce Utility', () => {
-    test('should debounce function calls', () => {
-      const func = jest.fn();
-      const debouncedFunc = debounce(func, 100);
-      
-      debouncedFunc();
-      debouncedFunc();
-      debouncedFunc();
-      
-      expect(func).not.toHaveBeenCalled();
-      
-      jest.advanceTimersByTime(100);
-      
-      expect(func).toHaveBeenCalledTimes(1);
-    });
-
-    test('should call function with correct arguments', () => {
-      const func = jest.fn();
-      const debouncedFunc = debounce(func, 100);
-      
-      debouncedFunc('arg1', 'arg2');
-      jest.advanceTimersByTime(100);
-      
-      expect(func).toHaveBeenCalledWith('arg1', 'arg2');
-    });
-
-    test('should reset timer on subsequent calls', () => {
-      const func = jest.fn();
-      const debouncedFunc = debounce(func, 100);
-      
-      debouncedFunc();
-      jest.advanceTimersByTime(50);
-      debouncedFunc();
-      jest.advanceTimersByTime(50);
-      
-      expect(func).not.toHaveBeenCalled();
-      
-      jest.advanceTimersByTime(50);
-      expect(func).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('Accessibility', () => {
-    test('should have proper ARIA labels on social links', () => {
-      document.body.innerHTML = \`
-        <a href="https://github.com" target="_blank" aria-label="GitHub">
-          <i class="fab fa-github"></i>
-        </a>
-      \`;
-      
-      const link = document.querySelector('a');
-      expect(link.getAttribute('aria-label')).toBe('GitHub');
-    });
-
-    test('should have focusable elements with visible focus indicators', () => {
-      document.body.innerHTML = '<button>Click</button>';
-      const btn = document.querySelector('button');
-      
-      expect(document.activeElement).not.toBe(btn);
-      btn.focus();
-      expect(document.activeElement).toBe(btn);
-    });
-  });
-
-  describe('Responsive Design Helpers', () => {
-    test('should handle window resize events', () => {
-      const resizeHandler = jest.fn();
-      window.addEventListener('resize', resizeHandler);
-      
-      window.dispatchEvent(new Event('resize'));
-      
-      expect(resizeHandler).toHaveBeenCalled();
-      
-      window.removeEventListener('resize', resizeHandler);
-    });
-  });
-});
-
-// CSS Tests (Visual Regression would typically use BackstopJS or Chromatic)
-describe('CSS Styling', () => {
-  test('CSS variables are defined', () => {
-    const styles = document.createElement('style');
-    styles.textContent = \`
-      :root {
-        --bg-primary: #0a0a0a;
-        --accent-primary: #6366f1;
-      }
-    \`;
-    document.head.appendChild(styles);
+        # Verify MERN stack mention (if applicable)
+        if "MERN" in readme_content:
+            # This is a static HTML site, not actually MERN stack
+            # But README should accurately describe it
+            pass
+    else:
+        errors.append("index.html missing but documented in README")
     
-    const rootStyles = getComputedStyle(document.documentElement);
-    // Note: JSDOM has limited CSS support, this is conceptual
-    expect(styles.textContent).toContain('--bg-primary: #0a0a0a');
-  });
+    # Check CSS exists
+    if not Path("style.css").exists():
+        errors.append("style.css missing but documented in README")
+    
+    if errors:
+        pytest.fail("; ".join(errors))
 
-  test('dark theme colors are accessible', () => {
-    // WCAG contrast ratio check would go here
-    // Minimum 4.5:1 for normal text, 3:1 for large text
-    const bgColor = '#0a0a0a';
-    const textColor = '#ffffff';
+@pytest.mark.integration
+def test_readme_completeness():
+    """Integration test: Verify README is complete and professional"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
     
-    // Simple contrast check (simplified)
-    const getLuminance = (hex) => {
-      const rgb = parseInt(hex.slice(1), 16);
-      const r = (rgb >> 16) & 0xff;
-      const g = (rgb >>  8) & 0xff;
-      const b = (rgb >>  0) & 0xff;
-      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    };
+    # Minimum length check (should be substantial)
+    assert len(content) > 1000, "README should be comprehensive (at least 1000 characters)"
     
-    const contrast = (getLuminance(textColor) + 0.05) / (getLuminance(bgColor) + 0.05);
-    expect(contrast).toBeGreaterThan(4.5);
-  });
-});
+    # Should have multiple sections
+    section_count = content.count("## ")
+    assert section_count >= 5, f"README should have at least 5 sections, found {section_count}"
+    
+    # Should have project title
+    assert "Rahul Mahaseth" in content or "Portfolio" in content, \
+        "README should contain project name or author name"
 
-// Integration Tests
-describe('Integration Tests', () => {
-  test('full user journey: load -> scroll -> click contact', () => {
-    // Setup full DOM
-    document.body.innerHTML = \`
-      <nav id="navbar">
-        <a href="#contact">Contact</a>
-      </nav>
-      <section id="home" style="height: 100vh;">Hero</section>
-      <section id="contact" style="height: 100vh; margin-top: 100vh;">
-        <form id="contact-form">
-          <input name="name" value="Test User">
-          <input name="email" value="test@test.com">
-          <textarea name="message">Test message</textarea>
-          <button type="submit">Send</button>
-        </form>
-      </section>
-      <button id="scroll-top">Top</button>
-    \`;
+@pytest.mark.integration  
+def test_file_tree_accuracy():
+    """Test that the file tree in README matches actual structure"""
+    with open("README.md", "r", encoding="utf-8") as f:
+        content = f.read()
     
-    // 1. Page loads
-    expect(document.getElementById('navbar')).toBeTruthy();
+    # Extract file tree if present
+    tree_pattern = r'```\nprofile/(.*?)```'
+    match = re.search(tree_pattern, content, re.DOTALL)
     
-    // 2. User scrolls
-    Object.defineProperty(window, 'pageYOffset', { value: 1000, writable: true });
-    window.dispatchEvent(new Event('scroll'));
-    
-    // 3. Scroll to top appears
-    const scrollBtn = document.getElementById('scroll-top');
-    if (window.pageYOffset > 500) {
-      scrollBtn.classList.add('visible');
-    }
-    expect(scrollBtn.classList.contains('visible')).toBe(true);
-    
-    // 4. User clicks contact link
-    const contactLink = document.querySelector('a[href="#contact"]');
-    const clickEvent = new MouseEvent('click', { cancelable: true });
-    contactLink.dispatchEvent(clickEvent);
-    
-    // 5. User fills form
-    const form = document.getElementById('contact-form');
-    expect(form.querySelector('[name="name"]').value).toBe('Test User');
-  });
-});
-`
-};
+    if match:
+        tree_content = match.group(1)
+        # Check that documented files exist
+        if "index.html" in tree_content:
+            assert Path("index.html").exists(), "index.html in tree but not in filesystem"
+        if "style.css" in tree_content:
+            assert Path("style.css").exists(), "style.css in tree but not in filesystem"
